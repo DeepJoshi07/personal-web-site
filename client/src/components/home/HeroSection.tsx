@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Download, Terminal } from 'lucide-react';
-import ProfileImage from "../../assets/portfolio.jpeg"
+import ProfileImage from "../../assets/portfolio.png"
 
 const TITLES = [
   'Full-Stack Developer',
@@ -35,6 +35,7 @@ export default function HeroSection() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.7, delay: 0.1 }}
         className="relative mb-8"
+        style={{ willChange: 'transform' }}
       >
         {/* Outer glow rings */}
         <div
@@ -72,6 +73,7 @@ export default function HeroSection() {
             src={ProfileImage}
             alt="Deep Joshi — Full-Stack & AI Engineer"
             className="w-full h-full object-cover object-top"
+            style={{ transform: 'translateZ(0)', willChange: 'transform' }}
           />
           {/* Scanline */}
           <div
@@ -79,6 +81,7 @@ export default function HeroSection() {
             style={{
               background: 'linear-gradient(to bottom, transparent 50%, rgba(0,255,136,0.04) 50%)',
               backgroundSize: '100% 4px',
+              pointerEvents: 'none',
             }}
           />
         </div>

@@ -3,14 +3,21 @@ import { motion } from 'framer-motion';
 import { ProjectCard } from '../components/projects/ProjectCard';
 import { PROJECTS } from '../data/projects';
 import { Filter } from 'lucide-react';
-
-const ALL_TAGS = ['All', ...Array.from(new Set(PROJECTS.flatMap(p => p.tags))).sort()];
+import { useProjects } from '../hooks/useProjects';
 
 export default function Projects() {
   const [activeTag, setActiveTag] = useState('All');
   const [search, setSearch] = useState('');
+  const { data: projectsFromDb } = useProjects();
 
-  const filtered = PROJECTS.filter(p => {
+  // Merge dynamic projects from Firestore with static projects, avoiding duplicates
+  const allProjects = projectsFromDb && projectsFromDb.length > 0
+    ? [...projectsFromDb, ...PROJECTS.filter(sp => !projectsFromDb.some(dp => dp.id === sp.id))]
+    : PROJECTS;
+
+  const allTags = ['All', ...Array.from(new Set(allProjects.flatMap(p => p.tags || []))).sort()];
+
+  const filtered = allProjects.filter(p => {
     const matchTag = activeTag === 'All' || p.tags.includes(activeTag);
     const matchSearch = !search || p.title.toLowerCase().includes(search.toLowerCase()) ||
       p.shortDesc.toLowerCase().includes(search.toLowerCase()) ||
@@ -57,7 +64,7 @@ export default function Projects() {
           <span className="flex items-center gap-1 font-mono text-xs mr-2" style={{ color: 'var(--text-muted)' }}>
             <Filter size={12} /> Filter:
           </span>
-          {ALL_TAGS.slice(0, 15).map(tag => (
+          {allTags.slice(0, 15).map(tag => (
             <button
               key={tag}
               onClick={() => setActiveTag(tag)}

@@ -4,12 +4,14 @@ import { usePost, formatDate, calcReadTime } from '../hooks/useBlog';
 import { getDemoPostBySlug } from '../data/blogs';
 import { CommentForm } from '../components/blog/CommentForm';
 import { CommentList } from '../components/blog/CommentList';
-import { ArrowLeft, Calendar, Clock, Share2, Loader2 } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Share2, Loader2, Edit } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 
 export default function BlogDetail() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { data: post, isLoading } = usePost(slug || '');
+  const { isAdmin } = useAuth();
 
   const demoPost = slug ? getDemoPostBySlug(slug) : undefined;
   const displayPost = post ?? demoPost;
@@ -104,13 +106,24 @@ export default function BlogDetail() {
                 {readTime} min read
               </span>
             </div>
-            <button
-              onClick={handleShare}
-              className="flex items-center gap-2 font-mono text-sm transition-colors"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              <Share2 size={14} /> Share
-            </button>
+            <div className="flex items-center gap-4">
+              {isAdmin && (
+                <Link
+                  to={`/admin/edit-blog/${displayPost.slug}`}
+                  className="flex items-center gap-2 font-mono text-sm transition-colors hover:text-white"
+                  style={{ color: 'var(--neon-cyan)' }}
+                >
+                  <Edit size={14} /> Edit Post
+                </Link>
+              )}
+              <button
+                onClick={handleShare}
+                className="flex items-center gap-2 font-mono text-sm transition-colors"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <Share2 size={14} /> Share
+              </button>
+            </div>
           </motion.div>
 
           {/* Cover Image */}

@@ -80,12 +80,12 @@ export function ProjectCard({ project, index }: ProjectCardProps) {
         {/* Links */}
         <div className="flex gap-3 pt-3" style={{ borderTop: '1px solid var(--border-dim)' }}>
           <a href={project.githubUrl} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-1 font-mono text-xs transition-colors hover:text-white"
+            className="flex items-center gap-1 font-mono text-xs transition-all duration-200 hover:text-white hover:scale-110 hover:drop-shadow-[0_0_6px_rgba(255,255,255,0.5)] origin-left"
             style={{ color: 'var(--text-muted)' }}>
             <GithubIcon size={14} /> Code
           </a>
           <a href={project.liveUrl} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-1 font-mono text-xs transition-colors"
+            className="flex items-center gap-1 font-mono text-xs transition-all duration-200 hover:text-white hover:scale-110 hover:drop-shadow-[0_0_8px_var(--neon-cyan)] origin-left"
             style={{ color: 'var(--neon-cyan)' }}>
             <ExternalLink size={14} /> Live Demo
           </a>

@@ -3,7 +3,9 @@ import { motion } from 'framer-motion';
 import { PROJECTS } from '../data/projects';
 import YouTubeEmbed from '../components/projects/YouTubeEmbed';
 import ImageGallery from '../components/projects/ImageGallery';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, Edit } from 'lucide-react';
+import { useProject } from '../hooks/useProjects';
+import { useAuth } from '../hooks/useAuth';
 
 const GithubIcon = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -14,7 +16,19 @@ const GithubIcon = ({ size = 16 }: { size?: number }) => (
 export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const project = PROJECTS.find(p => p.id === id);
+  const { data: projectFromDb, isLoading } = useProject(id || '');
+  const { isAdmin } = useAuth();
+
+  const staticProject = id ? PROJECTS.find(p => p.id === id) : undefined;
+  const project = projectFromDb ?? staticProject;
+
+  if (isLoading && !project) {
+    return (
+      <div className="flex items-center justify-center page-shell" style={{ minHeight: '60vh' }}>
+        <Loader2 size={32} className="animate-spin" style={{ color: 'var(--neon-green)' }} />
+      </div>
+    );
+  }
 
   if (!project) {
     return (
@@ -28,16 +42,31 @@ export default function ProjectDetail() {
   return (
     <div className="page-shell">
       <div className="container-inner">
-        {/* Back */}
-        <motion.button
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 font-mono text-sm mb-8 transition-colors hover:text-white"
-          style={{ color: 'var(--text-muted)' }}
-        >
-          <ArrowLeft size={16} /> Back to Projects
-        </motion.button>
+        {/* Back and Edit Header Row */}
+        <div className="flex items-center justify-between mb-8">
+          <motion.button
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-2 font-mono text-sm transition-colors hover:text-white"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <ArrowLeft size={16} /> Back to Projects
+          </motion.button>
+          {isAdmin && (
+            <Link
+              to={`/admin/edit-project/${project.id}`}
+              className="flex items-center gap-1.5 font-mono text-sm px-3.5 py-1.5 rounded transition-all"
+              style={{
+                background: 'rgba(0,255,255,0.06)',
+                border: '1px solid rgba(0,255,255,0.3)',
+                color: 'var(--neon-cyan)',
+              }}
+            >
+              <Edit size={14} /> Edit Project
+            </Link>
+          )}
+        </div>
 
         {/* Title */}
         <motion.div
@@ -67,12 +96,14 @@ export default function ProjectDetail() {
           {/* Main content */}
           <div className="lg:col-span-3 space-y-8">
             {/* YouTube */}
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-              <h2 className="font-orb text-xl font-bold mb-4" style={{ color: 'var(--neon-cyan)' }}>
-                // Project Demo
-              </h2>
-              <YouTubeEmbed videoId={project.youtubeId} title={project.title} />
-            </motion.div>
+            {project.youtubeId && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+                <h2 className="font-orb text-xl font-bold mb-4" style={{ color: 'var(--neon-cyan)' }}>
+                  // Project Demo
+                </h2>
+                <YouTubeEmbed videoId={project.youtubeId} title={project.title} />
+              </motion.div>
+            )}
 
             {/* Description */}
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
@@ -92,34 +123,42 @@ export default function ProjectDetail() {
           {/* Sidebar */}
           <div className="lg:col-span-2 space-y-8">
             {/* Gallery */}
-            <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 }}>
-              <h2 className="font-orb text-xl font-bold mb-4" style={{ color: 'var(--neon-cyan)' }}>
-                // Screenshots
-              </h2>
-              <ImageGallery images={project.images} title={project.title} />
-            </motion.div>
+            {project.images && project.images.length > 0 && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 }}>
+                <h2 className="font-orb text-xl font-bold mb-4" style={{ color: 'var(--neon-cyan)' }}>
+                  // Screenshots
+                </h2>
+                <ImageGallery images={project.images} title={project.title} />
+              </motion.div>
+            )}
 
             {/* Links */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.5 }}
-              className="card-body rounded-lg card-bg"
-            >
-              <h2 className="font-orb text-xl font-bold mb-4" style={{ color: 'var(--neon-cyan)' }}>
-                // Links
-              </h2>
-              <div className="space-y-3">
-                <a href={project.githubUrl} target="_blank" rel="noopener noreferrer"
-                  className="btn-primary w-full justify-center">
-                  <GithubIcon size={16} /> View Source Code
-                </a>
-                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer"
-                  className="btn-secondary w-full justify-center">
-                  <ExternalLink size={16} /> Live Demo
-                </a>
-              </div>
-            </motion.div>
+            {(project.githubUrl || project.liveUrl) && (
+              <motion.div
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.5 }}
+                className="card-body rounded-lg card-bg"
+              >
+                <h2 className="font-orb text-xl font-bold mb-4" style={{ color: 'var(--neon-cyan)' }}>
+                  // Links
+                </h2>
+                <div className="space-y-3">
+                  {project.githubUrl && (
+                    <a href={project.githubUrl} target="_blank" rel="noopener noreferrer"
+                      className="btn-primary w-full justify-center">
+                      <GithubIcon size={16} /> View Source Code
+                    </a>
+                  )}
+                  {project.liveUrl && (
+                    <a href={project.liveUrl} target="_blank" rel="noopener noreferrer"
+                      className="btn-secondary w-full justify-center">
+                      <ExternalLink size={16} /> Live Demo
+                    </a>
+                  )}
+                </div>
+              </motion.div>
+            )}
           </div>
         </div>
       </div>

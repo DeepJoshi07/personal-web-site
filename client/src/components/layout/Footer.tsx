@@ -39,7 +39,7 @@ export default function Footer() {
                 style={{ background: 'rgba(0,255,136,0.1)', border: '1px solid #00ff88' }}>
                 <Terminal size={14} style={{ color: 'var(--neon-green)' }} />
               </div>
-              <span className="font-orb font-bold neon-text">DEV//01</span>
+              <span className="font-orb font-bold neon-text">Deep.dev</span>
             </div>
             <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
               Building the future, one commit at a time. Full-stack developer passionate about
@@ -112,7 +112,7 @@ export default function Footer() {
 
         <div className="flex flex-col md:flex-row items-center justify-between gap-2">
           <p className="font-mono text-xs" style={{ color: 'var(--text-muted)' }}>
-            © {new Date().getFullYear()} DEV//01. All systems operational.
+            © {new Date().getFullYear()} deepjoshi.dev All systems operational.
           </p>
           <p className="font-mono text-xs" style={{ color: 'var(--text-muted)' }}>
             Built with <span style={{ color: 'var(--neon-green)' }}>React</span> +{' '}

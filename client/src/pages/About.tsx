@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Mail, Download } from 'lucide-react';
 import { SKILLS } from '../data/skills';
-import ProfileImage from "../assets/portfolio.jpeg"
+import ProfileImage from "../assets/portfolio.png"
 
 // Brand icons as inline SVGs
 const GithubIcon = ({ size = 16 }: { size?: number }) => (

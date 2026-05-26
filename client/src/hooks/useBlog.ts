@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   collection, getDocs, doc, addDoc, updateDoc,
-  query, where, orderBy, serverTimestamp, Timestamp
+  query, where, orderBy, serverTimestamp
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { getDemoComments } from '../data/comments';
@@ -31,7 +31,8 @@ export function usePosts() {
         );
         const snap = await withTimeout(getDocs(q));
         return snap.docs.map(d => ({ id: d.id, ...d.data() } as BlogPost));
-      } catch {
+      } catch (err) {
+        console.error("Error fetching posts from Firestore:", err);
         return [];
       }
     },
@@ -119,7 +120,8 @@ export function useComments(postId: string) {
         const snap = await withTimeout(getDocs(q));
         const live = snap.docs.map(d => ({ id: d.id, ...d.data() } as Comment));
         if (live.length) return live;
-      } catch {
+      } catch (err) {
+        console.error("Error fetching comments from Firestore:", err);
         /* fall through to demo */
       }
       return demoComments;
@@ -147,9 +149,16 @@ export function useAddComment() {
 }
 
 // ── Helper: format timestamp ──────────────────────────────────────
-export function formatDate(ts: BlogPost['createdAt']): string {
+export function formatDate(ts: BlogPost['createdAt'] | null | undefined): string {
   try {
-    const date = ts instanceof Timestamp ? ts.toDate() : ts instanceof Date ? ts : new Date();
+    if (!ts) return 'Unknown date';
+    const date = typeof (ts as any).toDate === 'function'
+      ? (ts as any).toDate()
+      : ts instanceof Date
+        ? ts
+        : typeof ts === 'string'
+          ? new Date(ts)
+          : new Date();
     return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
   } catch {
     return 'Unknown date';

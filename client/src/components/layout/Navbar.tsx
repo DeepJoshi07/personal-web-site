@@ -56,7 +56,7 @@ export default function Navbar() {
               className="font-orb font-bold text-lg neon-text"
               style={{ letterSpacing: '0.05em' }}
             >
-              DEEP<span style={{ color: 'var(--neon-cyan)' }}>.</span>dev
+              Deep<span style={{ color: 'var(--neon-cyan)' }}>.</span>dev
             </span>
           </Link>
 
@@ -81,9 +81,14 @@ export default function Navbar() {
               );
             })}
             {isAdmin && (
-              <Link to="/admin/write" className="btn-primary btn-sm">
-                <Shield size={14} /> Write Post
-              </Link>
+              <>
+                <Link to="/admin/write-project" className="btn-secondary btn-sm" style={{ marginRight: '8px' }}>
+                  <Shield size={14} /> New Project
+                </Link>
+                <Link to="/admin/write" className="btn-primary btn-sm">
+                  <Shield size={14} /> Write Post
+                </Link>
+              </>
             )}
             {user && (
               <button
@@ -127,9 +132,14 @@ export default function Navbar() {
             </Link>
           ))}
           {isAdmin && (
-            <Link to="/admin/write" className="btn-primary text-center justify-center">
-              <Shield size={14} /> Write Post
-            </Link>
+            <>
+              <Link to="/admin/write-project" className="btn-secondary text-center justify-center mb-2">
+                <Shield size={14} /> New Project
+              </Link>
+              <Link to="/admin/write" className="btn-primary text-center justify-center">
+                <Shield size={14} /> Write Post
+              </Link>
+            </>
           )}
           {user && (
             <button

@@ -1,16 +1,17 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import ReactQuill from 'react-quill';
-import 'react-quill/dist/quill.snow.css';
+import ReactQuill from 'react-quill-new';
+import 'react-quill-new/dist/quill.snow.css';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { storage } from '../../lib/firebase';
-import { useCreatePost } from '../../hooks/useBlog';
+import { useCreatePost, usePost, useUpdatePost } from '../../hooks/useBlog';
 import { useAuth } from '../../hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
-import { Save, Eye, EyeOff, ImagePlus, Loader2, Check, Tag } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Save, Eye, EyeOff, ImagePlus, Loader2, Check, Tag, ArrowLeft } from 'lucide-react';
+import { getDemoPostBySlug } from '../../data/blogs';
 
 const schema = z.object({
   title: z.string().min(3, 'Title too short').max(200),
@@ -39,13 +40,23 @@ const QUILL_MODULES = {
 
 const QUILL_FORMATS = [
   'header', 'bold', 'italic', 'underline', 'strike',
-  'blockquote', 'code-block', 'list', 'bullet', 'link', 'image',
+  'blockquote', 'code-block', 'list', 'link', 'image',
 ];
 
 export default function WriteBlog() {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const { slug } = useParams<{ slug?: string }>();
+  const isEdit = !!slug;
+
   const createPost = useCreatePost();
+  const updatePost = useUpdatePost();
+  const { data: existingPost, isLoading: isLoadingPost } = usePost(slug || '');
+
+  const demoPost = slug ? getDemoPostBySlug(slug) : undefined;
+  const postData = existingPost ?? demoPost;
+  const hasData = !!postData;
+
   const [coverImage, setCoverImage] = useState('');
   const [uploadingCover, setUploadingCover] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -59,7 +70,20 @@ export default function WriteBlog() {
 
   const watchContent = watch('content', '');
 
-  // Auto-generate slug from title
+  // Pre-populate fields in edit mode (from Firestore first, then fallback to dummy post)
+  useEffect(() => {
+    if (postData) {
+      setValue('title', postData.title);
+      setValue('slug', postData.slug);
+      setValue('excerpt', postData.excerpt);
+      setValue('content', postData.content);
+      setValue('tags', postData.tags.join(', '));
+      setValue('published', postData.published);
+      setCoverImage(postData.coverImage || '');
+    }
+  }, [postData, setValue]);
+
+  // Auto-generate slug from title (only in create mode)
   const generateSlug = (title: string) => {
     return title.toLowerCase()
       .replace(/[^a-z0-9\s-]/g, '')
@@ -69,6 +93,7 @@ export default function WriteBlog() {
   };
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isEdit) return;
     const title = e.target.value;
     setValue('title', title);
     setValue('slug', generateSlug(title));
@@ -93,16 +118,33 @@ export default function WriteBlog() {
   const onSubmit = async (data: FormData) => {
     if (!user) return;
     const tags = data.tags.split(',').map(t => t.trim()).filter(Boolean);
-    await createPost.mutateAsync({
-      title: data.title,
-      slug: data.slug,
-      excerpt: data.excerpt,
-      content: data.content,
-      coverImage,
-      tags,
-      authorId: user.uid,
-      published: data.published,
-    });
+    
+    // Edit existing document if it exists in Firestore, otherwise save it as new document
+    if (isEdit && existingPost) {
+      await updatePost.mutateAsync({
+        id: existingPost.id,
+        data: {
+          title: data.title,
+          excerpt: data.excerpt,
+          content: data.content,
+          coverImage,
+          tags,
+          published: data.published,
+        }
+      });
+    } else {
+      await createPost.mutateAsync({
+        title: data.title,
+        slug: data.slug,
+        excerpt: data.excerpt,
+        content: data.content,
+        coverImage,
+        tags,
+        authorId: user.uid,
+        published: data.published,
+      });
+    }
+
     setSuccess(true);
     setTimeout(() => navigate('/blog'), 2000);
   };
@@ -123,12 +165,31 @@ export default function WriteBlog() {
     );
   }
 
+  if (isEdit && isLoadingPost && !hasData) {
+    return (
+      <div className="flex items-center justify-center page-shell" style={{ minHeight: '60vh' }}>
+        <Loader2 size={32} className="animate-spin" style={{ color: 'var(--neon-green)' }} />
+      </div>
+    );
+  }
+
   return (
     <div className="page-shell">
       <div className="container-inner">
+        {/* Back navigation */}
+        <button
+          onClick={() => navigate('/blog')}
+          className="flex items-center gap-2 font-mono text-sm mb-8 transition-colors hover:text-white"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          <ArrowLeft size={16} /> Back to Blog
+        </button>
+
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <p className="font-mono text-sm mb-2" style={{ color: 'var(--neon-purple)' }}>// ADMIN PANEL</p>
-          <h1 className="font-orb text-3xl md:text-4xl font-black gradient-text">Write New Post</h1>
+          <h1 className="font-orb text-3xl md:text-4xl font-black gradient-text">
+            {isEdit ? 'Edit Blog Post' : 'Write New Post'}
+          </h1>
         </motion.div>
 
         {success && (
@@ -140,7 +201,7 @@ export default function WriteBlog() {
           >
             <Check size={20} style={{ color: 'var(--neon-green)' }} />
             <span className="font-mono text-sm" style={{ color: 'var(--neon-green)' }}>
-              Post published! Redirecting to blog...
+              {isEdit ? 'Post updated successfully! Redirecting...' : 'Post published! Redirecting to blog...'}
             </span>
           </motion.div>
         )}
@@ -258,11 +319,17 @@ export default function WriteBlog() {
                 </h3>
                 <input
                   {...register('slug')}
+                  readOnly={isEdit}
                   placeholder="url-friendly-slug"
                   className="w-full px-3 py-2 rounded font-mono text-sm outline-none"
-                  style={{ background: 'var(--bg-surface)', border: `1px solid ${errors.slug ? 'var(--neon-pink)' : 'var(--border-dim)'}`, color: 'var(--neon-green)' }}
-                  onFocus={e => { e.target.style.borderColor = 'var(--neon-green)'; }}
-                  onBlur={e => { e.target.style.borderColor = errors.slug ? 'var(--neon-pink)' : 'var(--border-dim)'; }}
+                  style={{
+                    background: isEdit ? 'var(--bg-card)' : 'var(--bg-surface)',
+                    border: `1px solid ${errors.slug ? 'var(--neon-pink)' : 'var(--border-dim)'}`,
+                    color: isEdit ? 'var(--text-muted)' : 'var(--neon-green)',
+                    cursor: isEdit ? 'not-allowed' : 'text'
+                  }}
+                  onFocus={e => { if (!isEdit) e.target.style.borderColor = 'var(--neon-green)'; }}
+                  onBlur={e => { if (!isEdit) e.target.style.borderColor = errors.slug ? 'var(--neon-pink)' : 'var(--border-dim)'; }}
                 />
                 {errors.slug && <p className="font-mono text-xs mt-1" style={{ color: 'var(--neon-pink)' }}>{errors.slug.message}</p>}
               </div>
@@ -343,22 +410,22 @@ export default function WriteBlog() {
               </div>
 
               {/* Submit */}
-              {createPost.isError && (
+              {(createPost.isError || updatePost.isError) && (
                 <div className="p-3 rounded font-mono text-sm"
                   style={{ background: 'rgba(255,0,110,0.08)', border: '1px solid rgba(255,0,110,0.3)', color: 'var(--neon-pink)' }}>
-                  Failed to publish. Configure Firebase to enable posting.
+                  Failed to save. Configure Firebase to enable posting.
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={isSubmitting || createPost.isPending}
+                disabled={isSubmitting || createPost.isPending || updatePost.isPending}
                 className="btn-primary w-full justify-center"
               >
-                {(isSubmitting || createPost.isPending) ? (
-                  <><Loader2 size={16} className="animate-spin" /> Publishing...</>
+                {(isSubmitting || createPost.isPending || updatePost.isPending) ? (
+                  <><Loader2 size={16} className="animate-spin" /> Saving...</>
                 ) : (
-                  <><Save size={16} /> Publish Post</>
+                  <><Save size={16} /> {isEdit ? 'Save Changes' : 'Publish Post'}</>
                 )}
               </button>
             </div>

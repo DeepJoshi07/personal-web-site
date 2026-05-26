@@ -16,8 +16,9 @@ import Blog from './pages/Blog';
 import BlogDetail from './pages/BlogDetail';
 import AdminLogin from './pages/admin/AdminLogin';
 
-// Lazy-load WriteBlog to isolate react-quill from the main bundle
+// Lazy-load WriteBlog/WriteProject to isolate react-quill or edit assets from the main bundle
 const WriteBlog = lazy(() => import('./pages/admin/WriteBlog'));
+const WriteProject = lazy(() => import('./pages/admin/WriteProject'));
 
 // ── Error Boundary ──────────────────────────────────────────────────
 interface ErrorBoundaryProps { children: ReactNode }
@@ -82,6 +83,30 @@ export default function App() {
                     element={
                       <ProtectedRoute adminOnly>
                         <WriteBlog />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/write-project"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <WriteProject />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/edit-blog/:slug"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <WriteBlog />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/edit-project/:id"
+                    element={
+                      <ProtectedRoute adminOnly>
+                        <WriteProject />
                       </ProtectedRoute>
                     }
                   />
